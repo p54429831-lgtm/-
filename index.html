@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>历次考试成绩分析系统</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Inter", system-ui, sans-serif;
+      background-color: #f4f6fb;
+      color: #0f172a;
+    }
+    .section-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.02);
+    }
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.75rem;
+    }
+    .input-field {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      background-color: #ffffff;
+      color: #0f172a;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.5rem 0.875rem;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background-color: #4f46e5;
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background-color: #4338ca;
+    }
+    .btn-secondary {
+      background-color: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .btn-secondary:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .btn-danger-ghost {
+      color: #dc2626;
+      background: transparent;
+    }
+    .btn-danger-ghost:hover {
+      background-color: #fef2f2;
+    }
+    .chip-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      border-color: #4f46e5;
+    }
+    .chip-idle {
+      background-color: #ffffff;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+    .chip-idle:hover {
+      background-color: #f1f5f9;
+    }
+    /* Custom thin scrollbar for wide tables */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 999px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background-color: transparent;
+    }
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim {
+      animation: slideUpFade 0.2s ease-out;
+    }
+    [id^="section-"] {
+      scroll-margin-top: 5.25rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="line-chart" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-semibold text-slate-900 truncate">历次考试成绩分析系统</h1>
+            <p class="text-xs text-slate-500 hidden sm:block">六科与总分录入 · 双表折线分析 · 问题与饮食记录</p>
+          </div>
+        </div>
+
+        <!-- Quick Nav -->
+        <nav class="flex items-center gap-1.5 overflow-x-auto max-w-full" aria-label="功能分区导航">
+          <a href="#section-input" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 whitespace-nowrap transition">
+            一、成绩录入
+          </a>
+          <a href="#section-analysis" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+            二、成绩分析
+          </a>
+          <a href="#section-notes" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+            三、问题与饮食
+          </a>
+        </nav>
+
+        <!-- Data Portability Tools -->
+        <div class="flex items-center gap-1.5">
+          <button id="btnExportJson" type="button" class="btn btn-secondary text-xs px-2.5 py-1.5" title="导出JSON备份以便在其他设备导入">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">导出备份</span>
+          </button>
+          <button id="btnImportJson" type="button" class="btn btn-secondary text-xs px-2.5 py-1.5" title="从其他设备导入JSON备份">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">导入备份</span>
+          </button>
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+          <button id="btnExportCsv" type="button" class="btn btn-secondary text-xs px-2.5 py-1.5" title="导出CSV表格">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span class="hidden lg:inline">导出CSV</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Sample Data Notice Banner -->
+    <div id="sampleBanner" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm text-amber-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <span>当前加载了 <strong>3 次示例考试数据</strong> 和示例记录，方便预览图表效果。数据自动保存在当前浏览器中，可点击右上角「导出备份 / 导入备份」在手机与电脑间迁移。</span>
+      </div>
+      <button id="btnClearAllFromBanner" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition whitespace-nowrap">
+        清空全部数据重新开始
+      </button>
+    </div>
+
+    <!-- Top KPI Overview Strip -->
+    <div id="kpiStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+    <!-- ========================================================= -->
+    <!-- BLOCK 1: 考试成绩录入与历次记录                           -->
+    <!-- ========================================================= -->
+    <section id="section-input" class="section-card p-4 sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+        <div class="flex items-start gap-3">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-semibold text-sm shrink-0">1</span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-semibold text-slate-900">某次考试成绩录入</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">手动添加考试标题，分别填写语文、数学、英语、物理、化学、生物六科及总分的分数与排名。</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnResetForm" type="button" class="btn btn-secondary text-xs px-3 py-1.5">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            重置表单
+          </button>
+          <button id="btnClearAll" type="button" class="btn btn-secondary text-xs px-3 py-1.5 text-rose-600 border-rose-200 hover:bg-rose-50">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            清空数据
+          </button>
+        </div>
+      </div>
+
+      <form id="examForm" class="space-y-4">
+        <input type="hidden" id="editingExamId" value="" />
+
+        <!-- Exam Title & Date -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label for="examTitle" class="block text-sm font-medium text-slate-700 mb-1">考试标题 <span class="text-rose-500">*</span></label>
+            <input id="examTitle" type="text" class="input-field" placeholder="例如：高三上学期第一次月考 / 期中考试" required />
+          </div>
+          <div>
+            <label for="examDate" class="block text-sm font-medium text-slate-700 mb-1">考试日期（用于自动排序）</label>
+            <input id="examDate" type="date" class="input-field" />
+          </div>
+        </div>
+
+        <!-- Auto Sum Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          <span>六科分数与总分已分开单列，排名数字越小代表名次越靠前（例如：1 表示第 1 名）。</span>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none font-medium text-slate-700">
+            <input id="autoSumTotal" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>自动根据六科计算总分</span>
+          </label>
+        </div>
+
+        <!-- 6 Subjects + Total Input Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+          <!-- Chinese -->
+          <div class="sub-card p-3 space-y-2 border-t-4 border-t-rose-500">
+            <div class="font-semibold text-sm text-slate-800 flex items-center justify-between">
+              <span>语文</span>
+              <span class="text-[11px] font-normal text-slate-400">单科</span>
+            </div>
+            <div>
+              <label for="score_chinese" class="block text-xs text-slate-500 mb-1">分数</label>
+              <input id="score_chinese" type="number" step="0.5" min="0" class="input-field subject-score-input" placeholder="如 115" />
+            </div>
+            <div>
+              <label for="rank_chinese" class="block text-xs text-slate-500 mb-1">排名</label>
+              <input id="rank_chinese" type="number" step="1" min="1" class="input-field" placeholder="如 38" />
+            </div>
+          </div>
+
+          <!-- Math -->
+          <div class="sub-card p-3 space-y-2 border-t-4 border-t-blue-500">
+            <div class="font-semibold text-sm text-slate-800 flex items-center justify-between">
+              <span>数学</span>
+              <span class="text-[11px] font-normal text-slate-400">单科</span>
+            </div>
+            <div>
+              <label for="score_math" class="block text-xs text-slate-500 mb-1">分数</label>
+              <input id="score_math" type="number" step="0.5" min="0" class="input-field subject-score-input" placeholder="如 128" />
+            </div>
+            <div>
+              <label for="rank_math" class="block text-xs text-slate-500 mb-1">排名</label>
+              <input id="rank_math" type="number" step="1" min="1" class="input-field" placeholder="如 22" />
+            </div>
+          </div>
+
+          <!-- English -->
+          <div class="sub-card p-3 space-y-2 border-t-4 border-t-amber-500">
+            <div class="font-semibold text-sm text-slate-800 flex items-center justify-between">
+              <span>英语</span>
+              <span class="text-[11px] font-normal text-slate-400">单科</span>
+            </div>
+            <div>
+              <label for="score_english" class="block text-xs text-slate-500 mb-1">分数</label>
+              <input id="score_english" type="number" step="0.5" min="0" class="input-field subject-score-input" placeholder="如 124" />
+            </div>
+            <div>
+              <label for="rank_english" class="block text-xs text-slate-500 mb-1">排名</label>
+              <input id="rank_english" type="number" step="1" min="1" class="input-field" placeholder="如 31" />
+            </div>
+          </div>
+
+          <!-- Physics -->
+          <div class="sub-card p-3 space-y-2 border-t-4 border-t-violet-500">
+            <div class="font-semibold text-sm text-slate-800 flex items-center justify-between">
+              <span>物理</span>
+              <span class="text-[11px] font-normal text-slate-400">单科</span>
+            </div>
+            <div>
+              <label for="score_physics" class="block text-xs text-slate-500 mb-1">分数</label>
+              <input id="score_physics" type="number" step="0.5" min="0" class="input-field subject-score-input" placeholder="如 82" />
+            </div>
+            <div>
+              <label for="rank_physics" class="block text-xs text-slate-500 mb-1">排名</label>
+              <input id="rank_physics" type="number" step="1" min="1" class="input-field" placeholder="如 45" />
+            </div>
+          </div>
+
+          <!-- Chemistry -->
+          <div class="sub-card p-3 space-y-2 border-t-4 border-t-emerald-500">
+            <div class="font-semibold text-sm text-slate-800 flex items-center justify-between">
+              <span>化学</span>
+              <span class="text-[11px] font-normal text-slate-400">单科</span>
+            </div>
+            <div>
+              <label for="score_chemistry" class="block text-xs text-slate-500 mb-1">分数</label>
+              <input id="score_chemistry" type="number" step="0.5" min="0" class="input-field subject-score-input" placeholder="如 78" />
+            </div>
+            <div>
+              <label for="rank_chemistry" class="block text-xs text-slate-500 mb-1">排名</label>
+              <input id="rank_chemistry" type="number" step="1" min="1" class="input-field" placeholder="如 52" />
+            </div>
+          </div>
+
+          <!-- Biology -->
+          <div class="sub-card p-3 space-y-2 border-t-4 border-t-cyan-500">
+            <div class="font-semibold text-sm text-slate-800 flex items-center justify-between">
+              <span>生物</span>
+              <span class="text-[11px] font-normal text-slate-400">单科</span>
+            </div>
+            <div>
+              <label for="score_biology" class="block text-xs text-slate-500 mb-1">分数</label>
+              <input id="score_biology" type="number" step="0.5" min="0" class="input-field subject-score-input" placeholder="如 80" />
+            </div>
+            <div>
+              <label for="rank_biology" class="block text-xs text-slate-500 mb-1">排名</label>
+              <input id="rank_biology" type="number" step="1" min="1" class="input-field" placeholder="如 39" />
+            </div>
+          </div>
+
+          <!-- Total -->
+          <div class="rounded-xl p-3 space-y-2 bg-indigo-50/70 border border-indigo-200 border-t-4 border-t-indigo-600">
+            <div class="font-semibold text-sm text-indigo-900 flex items-center justify-between">
+              <span>总分</span>
+              <span class="text-[11px] font-medium text-indigo-600">全科合计</span>
+            </div>
+            <div>
+              <label for="score_total" class="block text-xs text-indigo-700 mb-1">总分数</label>
+              <input id="score_total" type="number" step="0.5" min="0" class="input-field border-indigo-300 font-semibold" placeholder="如 607" />
+            </div>
+            <div>
+              <label for="rank_total" class="block text-xs text-indigo-700 mb-1">全科总排名</label>
+              <input id="rank_total" type="number" step="1" min="1" class="input-field border-indigo-300 font-semibold" placeholder="如 28" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button id="btnSubmitExam" type="submit" class="btn btn-primary px-5 py-2.5">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span id="submitBtnText">添加这次考试成绩</span>
+          </button>
+          <button id="btnCancelEdit" type="button" class="btn btn-secondary hidden px-4 py-2.5">
+            取消编辑
+          </button>
+          <span id="editModeHint" class="hidden text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md">
+            正在编辑已有考试，保存后将更新对应数据与图表
+          </span>
+        </div>
+      </form>
+
+      <!-- Exam History Table -->
+      <div class="mt-7 pt-5 border-t border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm sm:text-base font-semibold text-slate-800">已录入的历次考试明细（按时间自动排列）</h3>
+          <span id="examCountBadge" class="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">0 次考试</span>
+        </div>
+
+        <div class="overflow-x-auto table-scroll border border-slate-200 rounded-xl">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse min-w-[900px]">
+            <thead class="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5 sticky left-0 bg-slate-50 z-10 border-r border-slate-200">考试标题 / 日期</th>
+                <th class="px-2.5 py-2.5 text-center border-r border-slate-100">语文<div class="text-[11px] font-normal text-slate-400">分数 / 排名</div></th>
+                <th class="px-2.5 py-2.5 text-center border-r border-slate-100">数学<div class="text-[11px] font-normal text-slate-400">分数 / 排名</div></th>
+                <th class="px-2.5 py-2.5 text-center border-r border-slate-100">英语<div class="text-[11px] font-normal text-slate-400">分数 / 排名</div></th>
+                <th class="px-2.5 py-2.5 text-center border-r border-slate-100">物理<div class="text-[11px] font-normal text-slate-400">分数 / 排名</div></th>
+                <th class="px-2.5 py-2.5 text-center border-r border-slate-100">化学<div class="text-[11px] font-normal text-slate-400">分数 / 排名</div></th>
+                <th class="px-2.5 py-2.5 text-center border-r border-slate-100">生物<div class="text-[11px] font-normal text-slate-400">分数 / 排名</div></th>
+                <th class="px-3 py-2.5 text-center bg-indigo-50/70 text-indigo-900 border-r border-slate-200">总分<div class="text-[11px] font-normal text-indigo-600">总分 / 总排名</div></th>
+                <th class="px-3 py-2.5 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="examTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- BLOCK 2: 历次考试分析（每科成绩与排名分成两个折线图）       -->
+    <!-- ========================================================= -->
+    <section id="section-analysis" class="section-card p-4 sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-4 pb-4 border-b border-slate-100">
+        <div class="flex items-start gap-3">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 font-semibold text-sm shrink-0">2</span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-semibold text-slate-900">历次考试分析（成绩与排名双表折线图）</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">总分及六科各自独立展示<strong>两张折线图</strong>：左侧为分数波动，右侧为排名波动（排名纵轴已自动反转，越靠上代表名次越好）。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject Filter Pills -->
+      <div class="flex flex-wrap items-center gap-2 mb-5" id="chartFilterBar">
+        <button type="button" data-filter="all" class="filter-chip chip-active px-3 py-1.5 rounded-full text-xs font-medium border transition">全部显示</button>
+        <button type="button" data-filter="total" class="filter-chip chip-idle px-3 py-1.5 rounded-full text-xs font-medium border transition">总分</button>
+        <button type="button" data-filter="chinese" class="filter-chip chip-idle px-3 py-1.5 rounded-full text-xs font-medium border transition">语文</button>
+        <button type="button" data-filter="math" class="filter-chip chip-idle px-3 py-1.5 rounded-full text-xs font-medium border transition">数学</button>
+        <button type="button" data-filter="english" class="filter-chip chip-idle px-3 py-1.5 rounded-full text-xs font-medium border transition">英语</button>
+        <button type="button" data-filter="physics" class="filter-chip chip-idle px-3 py-1.5 rounded-full text-xs font-medium border transition">物理</button>
+        <button type="button" data-filter="chemistry" class="filter-chip chip-idle px-3 py-1.5 rounded-full text-xs font-medium border transition">化学</button>
+        <button type="button" data-filter="biology" class="filter-chip chip-idle px-3 py-1.5 rounded-full text-xs font-medium border transition">生物</button>
+      </div>
+
+      <!-- Empty State -->
+      <div id="chartsEmptyState" class="hidden py-12 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300">
+        <i data-lucide="bar-chart-3" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+        <p class="text-sm font-medium text-slate-600">还没有考试数据，先在上方「一、成绩录入」中添加至少 1 次考试吧。</p>
+      </div>
+
+      <!-- Charts Container: 7 groups x 2 charts each = 14 charts -->
+      <div id="chartsContainer" class="space-y-6"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- BLOCK 3: 考试问题记录 & 每日饮食记录文本框                 -->
+    <!-- ========================================================= -->
+    <section id="section-notes" class="section-card p-4 sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+        <div class="flex items-start gap-3">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-100 text-amber-700 font-semibold text-sm shrink-0">3</span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-semibold text-slate-900">考试问题复盘与每日饮食记录</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">分别用文本框记录每次考试过程中遇到的问题，以及每日的饮食与状态情况。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Exam Issues Sub-block -->
+        <div class="sub-card p-4 sm:p-5 flex flex-col gap-4">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+              <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">考试过程中遇到的问题</h3>
+              <p class="text-xs text-slate-500">可关联某次考试，记录失误原因、时间分配或心态波动</p>
+            </div>
+          </div>
+
+          <form id="issueForm" class="space-y-3">
+            <input type="hidden" id="editingIssueId" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="issueExamSelect" class="block text-xs font-medium text-slate-600 mb-1">关联考试标题</label>
+                <select id="issueExamSelect" class="input-field"></select>
+              </div>
+              <div>
+                <label for="issueCustomTitle" class="block text-xs font-medium text-slate-600 mb-1">或自定义标题</label>
+                <input id="issueCustomTitle" type="text" class="input-field" placeholder="留空则使用左侧所选考试" />
+              </div>
+            </div>
+            <div>
+              <label for="issueContent" class="block text-xs font-medium text-slate-600 mb-1">问题记录文本框 <span class="text-rose-500">*</span></label>
+              <textarea id="issueContent" rows="5" class="input-field resize-y" placeholder="例如：数学压轴题卡壳太久导致最后检查时间不够；物理实验题单位看漏；英语完形填空在两个选项间反复犹豫改错……" required></textarea>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="submit" class="btn btn-primary bg-rose-600 hover:bg-rose-700 text-xs sm:text-sm px-4 py-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span id="issueSubmitText">保存问题记录</span>
+              </button>
+              <button id="btnCancelIssueEdit" type="button" class="btn btn-secondary hidden text-xs sm:text-sm px-3 py-2">取消编辑</button>
+            </div>
+          </form>
+
+          <div class="pt-3 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700">历史问题记录</span>
+              <span id="issueCountBadge" class="text-[11px] text-slate-500">0 条</span>
+            </div>
+            <div id="issueList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Daily Diet Sub-block -->
+        <div class="sub-card p-4 sm:p-5 flex flex-col gap-4">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="utensils" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">每日饮食记录</h3>
+              <p class="text-xs text-slate-500">记录三餐、加餐、饮水及饮食后的精神/身体状态</p>
+            </div>
+          </div>
+
+          <form id="dietForm" class="space-y-3">
+            <input type="hidden" id="editingDietId" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="dietDate" class="block text-xs font-medium text-slate-600 mb-1">日期</label>
+                <input id="dietDate" type="date" class="input-field" required />
+              </div>
+              <div>
+                <label for="dietMeal" class="block text-xs font-medium text-slate-600 mb-1">餐次标签</label>
+                <select id="dietMeal" class="input-field">
+                  <option value="全天汇总">全天汇总</option>
+                  <option value="早餐">早餐</option>
+                  <option value="午餐">午餐</option>
+                  <option value="晚餐">晚餐</option>
+                  <option value="加餐/夜宵">加餐/夜宵</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="dietContent" class="block text-xs font-medium text-slate-600 mb-1">饮食记录文本框 <span class="text-rose-500">*</span></label>
+              <textarea id="dietContent" rows="5" class="input-field resize-y" placeholder="例如：早餐全麦面包+煮蛋+牛奶；午餐清蒸鱼+青菜+半碗米饭（下午上课不犯困）；晚餐番茄鸡蛋面；饮水约 1600ml。" required></textarea>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="submit" class="btn btn-primary bg-emerald-600 hover:bg-emerald-700 text-xs sm:text-sm px-4 py-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span id="dietSubmitText">保存饮食记录</span>
+              </button>
+              <button id="btnCancelDietEdit" type="button" class="btn btn-secondary hidden text-xs sm:text-sm px-3 py-2">取消编辑</button>
+            </div>
+          </form>
+
+          <div class="pt-3 border-t border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700">历史饮食记录</span>
+              <span id="dietCountBadge" class="text-[11px] text-slate-500">0 条</span>
+            </div>
+            <div id="dietList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-400 pb-6">
+      数据自动保存在当前设备的浏览器本地存储中 · 如需在手机、平板、电脑间同步，请使用右上角「导出备份」与「导入备份」功能
+    </footer>
+  </main>
+
+  <!-- In-page Confirm Modal (no window.confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 id="confirmTitle" class="text-base font-semibold text-slate-900">确认操作</h4>
+          <p id="confirmMessage" class="text-sm text-slate-600 mt-1">确定要执行此操作吗？</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="btn btn-secondary px-4 py-2 text-sm">取消</button>
+        <button id="confirmOkBtn" type="button" class="btn btn-primary bg-rose-600 hover:bg-rose-700 px-4 py-2 text-sm">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'exam_score_analysis_v1';
+
+      const SUBJECTS = [
+        { key: 'total',     label: '总分', color: '#4f46e5', bg: 'rgba(79, 70, 229, 0.12)',  rankColor: '#312e81', rankBg: 'rgba(49, 46, 129, 0.10)',  borderClass: 'border-t-indigo-600' },
+        { key: 'chinese',   label: '语文', color: '#e11d48', bg: 'rgba(225, 29, 72, 0.11)',  rankColor: '#9f1239', rankBg: 'rgba(159, 18, 57, 0.09)',  borderClass: 'border-t-rose-500' },
+        { key: 'math',      label: '数学', color: '#2563eb', bg: 'rgba(37, 99, 235, 0.11)',  rankColor: '#1e40af', rankBg: 'rgba(30, 64, 175, 0.09)',  borderClass: 'border-t-blue-500' },
+        { key: 'english',   label: '英语', color: '#d97706', bg: 'rgba(217, 119, 6, 0.12)',  rankColor: '#92400e', rankBg: 'rgba(146, 64, 14, 0.09)',  borderClass: 'border-t-amber-500' },
+        { key: 'physics',   label: '物理', color: '#7c3aed', bg: 'rgba(124, 58, 237, 0.11)', rankColor: '#5b21b6', rankBg: 'rgba(91, 33, 182, 0.09)',  borderClass: 'border-t-violet-500' },
+        { key: 'chemistry', label: '化学', color: '#059669', bg: 'rgba(5, 150, 105, 0.11)',  rankColor: '#065f46', rankBg: 'rgba(6, 95, 70, 0.09)',    borderClass: 'border-t-emerald-500' },
+        { key: 'biology',   label: '生物', color: '#0891b2', bg: 'rgba(8, 145, 178, 0.11)',  rankColor: '#155e75', rankBg: 'rgba(21, 94, 117, 0.09)',  borderClass: 'border-t-cyan-500' }
+      ];
+
+      const SIX_SUBJECT_KEYS = ['chinese', 'math', 'english', 'physics', 'chemistry', 'biology'];
+
+      const SAMPLE_DATA = {
+        isSample: true,
+        exams: [
+          {
+            id: 'sample-1',
+            title: '第一次月考',
+            date: '2026-09-28',
+            createdAt: 1,
+            scores: { chinese: 108, math: 118, english: 121, physics: 74, chemistry: 72, biology: 76, total: 569 },
+            ranks:  { chinese: 58,  math: 41,  english: 36,  physics: 67, chemistry: 63, biology: 51, total: 49 }
+          },
+          {
+            id: 'sample-2',
+            title: '期中考试',
+            date: '2026-11-12',
+            createdAt: 2,
+            scores: { chinese: 114, math: 126, english: 124, physics: 81, chemistry: 77, biology: 82, total: 604 },
+            ranks:  { chinese: 42,  math: 27,  english: 29,  physics: 46, chemistry: 48, biology: 35, total: 32 }
+          },
+          {
+            id: 'sample-3',
+            title: '第二次月考',
+            date: '2026-12-22',
+            createdAt: 3,
+            scores: { chinese: 119, math: 132, english: 120, physics: 86, chemistry: 81, biology: 84, total: 622 },
+            ranks:  { chinese: 29,  math: 18,  english: 39,  physics: 31, chemistry: 36, biology: 28, total: 21 }
+          }
+        ],
+        issues: [
+          {
+            id: 'issue-sample-1',
+            examTitle: '第二次月考',
+            content: '英语阅读理解 D 篇耗时过长，最后七选五略显匆忙；物理最后一道电磁感应计算题第一问符号写反，白白丢分。下次考试要严格控制单篇阅读时间在 7 分钟以内。',
+            createdAt: '2026-12-23'
+          }
+        ],
+        diets: [
+          {
+            id: 'diet-sample-1',
+            date: '2026-12-22',
+            meal: '全天汇总',
+            content: '早餐：全麦吐司2片 + 煎蛋 + 温牛奶；午餐：米饭半碗 + 番茄牛腩 + 清炒西兰花（吃完午休20分钟，下午考理综精神很稳）；晚餐：紫菜蛋花汤 + 鸡胸肉沙拉；饮水约 1500ml。',
+            createdAt: Date.now()
+          }
+        ]
+      };
+
+      let state = {
+        isSample: false,
+        exams: [],
+        issues: [],
+        diets: []
+      };
+
+      let currentChartFilter = 'all';
+      const chartInstances = {};
+      let confirmCallback = null;
+
+      function getTodayStr() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function generateId(prefix) {
+        return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function parseNum(val) {
+        if (val === '' || val === null || val === undefined) return null;
+        const n = Number(val);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function formatScore(val) {
+        if (val === null || val === undefined || Number.isNaN(val)) return '—';
+        return Number.isInteger(val) ? String(val) : val.toFixed(1).replace(/\.0$/, '');
+      }
+
+      function formatRank(val) {
+        if (val === null || val === undefined || Number.isNaN(val)) return '—';
+        return `第 ${Math.round(val)} 名`;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // ignore storage quota / sandbox restrictions
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.exams)) {
+              state = {
+                isSample: Boolean(parsed.isSample),
+                exams: parsed.exams || [],
+                issues: Array.isArray(parsed.issues) ? parsed.issues : [],
+                diets: Array.isArray(parsed.diets) ? parsed.diets : []
+              };
+              return;
+            }
+          }
+        } catch (e) {
+          // fallback to sample data
+        }
+        state = JSON.parse(JSON.stringify(SAMPLE_DATA));
+        saveState();
+      }
+
+      function getSortedExams() {
+        return [...state.exams].sort((a, b) => {
+          const da = a.date || '';
+          const db = b.date || '';
+          if (da && db && da !== db) return da.localeCompare(db);
+          if (da && !db) return -1;
+          if (!da && db) return 1;
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+      }
+
+      function showToast(msg, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colorCls =
+          type === 'error'
+            ? 'bg-rose-600 text-white'
+            : type === 'info'
+            ? 'bg-slate-800 text-white'
+            : 'bg-emerald-600 text-white';
+        toast.className = `toast-anim pointer-events-auto px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium flex items-center gap-2 ${colorCls}`;
+        toast.textContent = msg;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 2600);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        confirmCallback = null;
+        document.getElementById('confirmModal').classList.add('hidden');
+      }
+
+      function updateAutoSum() {
+        const checked = document.getElementById('autoSumTotal').checked;
+        if (!checked) return;
+        let sum = 0;
+        let hasAny = false;
+        SIX_SUBJECT_KEYS.forEach((key) => {
+          const v = parseNum(document.getElementById(`score_${key}`).value);
+          if (v !== null) {
+            sum += v;
+            hasAny = true;
+          }
+        });
+        document.getElementById('score_total').value = hasAny ? formatScore(sum) : '';
+      }
+
+      function resetExamForm() {
+        document.getElementById('examForm').reset();
+        document.getElementById('editingExamId').value = '';
+        document.getElementById('examDate').value = getTodayStr();
+        document.getElementById('autoSumTotal').checked = true;
+        document.getElementById('submitBtnText').textContent = '添加这次考试成绩';
+        document.getElementById('btnCancelEdit').classList.add('hidden');
+        document.getElementById('editModeHint').classList.add('hidden');
+      }
+
+      function renderBanner() {
+        const banner = document.getElementById('sampleBanner');
+        if (state.isSample && state.exams.length > 0) {
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      function renderKpis() {
+        const strip = document.getElementById('kpiStrip');
+        const sorted = getSortedExams();
+        const count = sorted.length;
+        const latest = count > 0 ? sorted[count - 1] : null;
+        const prev = count > 1 ? sorted[count - 2] : null;
+
+        let totalScoreDeltaHtml = '<span class="text-slate-400">暂无对比</span>';
+        if (latest && prev && latest.scores.total !== null && prev.scores.total !== null) {
+          const diff = latest.scores.total - prev.scores.total;
+          const sign = diff > 0 ? '+' : '';
+          const cls = diff > 0 ? 'text-emerald-600' : diff < 0 ? 'text-rose-600' : 'text-slate-500';
+          totalScoreDeltaHtml = `<span class="${cls} font-medium">较上次 ${sign}${formatScore(diff)} 分</span>`;
+        }
+
+        let totalRankDeltaHtml = '<span class="text-slate-400">暂无对比</span>';
+        if (latest && prev && latest.ranks.total !== null && prev.ranks.total !== null) {
+          const diff = prev.ranks.total - latest.ranks.total; // positive means improved rank
+          if (diff > 0) totalRankDeltaHtml = `<span class="text-emerald-600 font-medium">进步 ${diff} 名 ↑</span>`;
+          else if (diff < 0) totalRankDeltaHtml = `<span class="text-rose-600 font-medium">退步 ${Math.abs(diff)} 名 ↓</span>`;
+          else totalRankDeltaHtml = `<span class="text-slate-500 font-medium">名次持平</span>`;
+        }
+
+        const totalValidScores = sorted.map(e => e.scores.total).filter(v => v !== null);
+        const bestTotal = totalValidScores.length ? Math.max(...totalValidScores) : null;
+        const totalValidRanks = sorted.map(e => e.ranks.total).filter(v => v !== null);
+        const bestRank = totalValidRanks.length ? Math.min(...totalValidRanks) : null;
+
+        strip.innerHTML = `
+          <div class="section-card p-3.5 sm:p-4">
+            <div class="text-xs text-slate-500">已录入考试</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900">${count} <span class="text-sm font-normal text-slate-500">次</span></div>
+            <div class="mt-1 text-xs text-slate-500 truncate">${latest ? escapeHtml(latest.title) : '等待录入'}</div>
+          </div>
+          <div class="section-card p-3.5 sm:p-4">
+            <div class="text-xs text-slate-500">最新全科总分</div>
+            <div class="mt-1 text-2xl font-bold text-indigo-700">${latest ? formatScore(latest.scores.total) : '—'}</div>
+            <div class="mt-1 text-xs">${totalScoreDeltaHtml}</div>
+          </div>
+          <div class="section-card p-3.5 sm:p-4">
+            <div class="text-xs text-slate-500">最新全科总排名</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900">${latest && latest.ranks.total !== null ? Math.round(latest.ranks.total) : '—'} <span class="text-sm font-normal text-slate-500">${latest && latest.ranks.total !== null ? '名' : ''}</span></div>
+            <div class="mt-1 text-xs">${totalRankDeltaHtml}</div>
+          </div>
+          <div class="section-card p-3.5 sm:p-4">
+            <div class="text-xs text-slate-500">历史最佳表现</div>
+            <div class="mt-1 text-lg sm:text-xl font-bold text-slate-900">${bestTotal !== null ? formatScore(bestTotal) + ' 分' : '—'}</div>
+            <div class="mt-1 text-xs text-slate-500">最佳总排名：${bestRank !== null ? '第 ' + Math.round(bestRank) + ' 名' : '—'}</div>
+          </div>
+        `;
+      }
+
+      function renderExamTable() {
+        const tbody = document.getElementById('examTableBody');
+        const badge = document.getElementById('examCountBadge');
+        const sorted = getSortedExams();
+        badge.textContent = `${sorted.length} 次考试`;
+
+        if (sorted.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="9" class="px-4 py-8 text-center text-slate-400 text-sm">暂无考试记录，请在上方填写并添加考试成绩。</td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = sorted
+          .map((exam) => {
+            const cells = SIX_SUBJECT_KEYS.map((key) => {
+              const s = exam.scores[key];
+              const r = exam.ranks[key];
+              return `
+                <td class="px-2.5 py-2.5 text-center border-r border-slate-100 whitespace-nowrap">
+                  <div class="font-semibold text-slate-800">${formatScore(s)}</div>
+                  <div class="text-[11px] text-slate-500">${r !== null ? '第' + Math.round(r) + '名' : '—'}</div>
+                </td>
+              `;
+            }).join('');
+
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-3 py-2.5 sticky left-0 bg-white z-10 border-r border-slate-200 whitespace-nowrap">
+                  <div class="font-medium text-slate-900">${escapeHtml(exam.title)}</div>
+                  <div class="text-[11px] text-slate-400">${exam.date ? escapeHtml(exam.date) : '未填日期'}</div>
+                </td>
+                ${cells}
+                <td class="px-3 py-2.5 text-center bg-indigo-50/40 border-r border-slate-200 whitespace-nowrap">
+                  <div class="font-bold text-indigo-700">${formatScore(exam.scores.total)}</div>
+                  <div class="text-[11px] font-medium text-indigo-600">${exam.ranks.total !== null ? '第' + Math.round(exam.ranks.total) + '名' : '—'}</div>
+                </td>
+                <td class="px-3 py-2.5 text-center whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1">
+                    <button type="button" data-action="edit-exam" data-id="${escapeHtml(exam.id)}" class="px-2 py-1 rounded text-xs font-medium text-indigo-600 hover:bg-indigo-50">编辑</button>
+                    <button type="button" data-action="delete-exam" data-id="${escapeHtml(exam.id)}" class="px-2 py-1 rounded text-xs font-medium text-rose-600 hover:bg-rose-50">删除</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function destroyCharts() {
+        Object.keys(chartInstances).forEach((k) => {
+          if (chartInstances[k]) {
+            chartInstances[k].destroy();
+            delete chartInstances[k];
+          }
+        });
+      }
+
+      function renderCharts() {
+        destroyCharts();
+        const container = document.getElementById('chartsContainer');
+        const emptyState = document.getElementById('chartsEmptyState');
+        const sorted = getSortedExams();
+
+        if (sorted.length === 0) {
+          container.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        const labels = sorted.map((e) => e.title);
+        const dates = sorted.map((e) => e.date || '');
+
+        const visibleSubjects =
+          currentChartFilter === 'all'
+            ? SUBJECTS
+            : SUBJECTS.filter((s) => s.key === currentChartFilter);
+
+        container.innerHTML = visibleSubjects
+          .map((subj) => {
+            const validScores = sorted.map(e => e.scores[subj.key]).filter(v => v !== null);
+            const validRanks = sorted.map(e => e.ranks[subj.key]).filter(v => v !== null);
+
+            const maxScore = validScores.length ? Math.max(...validScores) : null;
+            const avgScore = validScores.length ? validScores.reduce((a, b) => a + b, 0) / validScores.length : null;
+            const bestRank = validRanks.length ? Math.min(...validRanks) : null;
+
+            const lastScore = sorted[sorted.length - 1]?.scores[subj.key] ?? null;
+            const prevScore = sorted.length > 1 ? (sorted[sorted.length - 2]?.scores[subj.key] ?? null) : null;
+            let trendText = '';
+            if (lastScore !== null && prevScore !== null) {
+              const d = lastScore - prevScore;
+              const cls = d > 0 ? 'text-emerald-600' : d < 0 ? 'text-rose-600' : 'text-slate-500';
+              trendText = `<span class="${cls} font-medium">最新较上次 ${d > 0 ? '+' : ''}${formatScore(d)} 分</span>`;
+            }
+
+            return `
+              <div class="sub-card p-4 border-t-4 ${subj.borderClass}">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background-color:${subj.color}"></span>
+                    <h3 class="text-base font-semibold text-slate-900">${subj.label} — 分数与排名波动</h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                    <span>最高分：<strong class="text-slate-900">${formatScore(maxScore)}</strong></span>
+                    <span>平均分：<strong class="text-slate-900">${avgScore !== null ? avgScore.toFixed(1) : '—'}</strong></span>
+                    <span>最佳排名：<strong class="text-slate-900">${bestRank !== null ? '第 ' + Math.round(bestRank) + ' 名' : '—'}</strong></span>
+                    ${trendText}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <!-- Score Line Chart -->
+                  <div class="bg-white rounded-lg border border-slate-200 p-3">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-semibold text-slate-700">${subj.label} · 分数表（折线图）</span>
+                      <span class="text-[11px] text-slate-400">分数越高越靠上</span>
+                    </div>
+                    <div class="relative h-60">
+                      <canvas id="chart-score-${subj.key}"></canvas>
+                    </div>
+                  </div>
+
+                  <!-- Rank Line Chart -->
+                  <div class="bg-white rounded-lg border border-slate-200 p-3">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-semibold text-slate-700">${subj.label} · 排名表（折线图）</span>
+                      <span class="text-[11px] text-slate-400">名次越靠前越靠上 ↑</span>
+                    </div>
+                    <div class="relative h-60">
+                      <canvas id="chart-rank-${subj.key}"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        // Initialize Chart.js instances
+        visibleSubjects.forEach((subj) => {
+          const scoreData = sorted.map((e) => e.scores[subj.key]);
+          const rankData = sorted.map((e) => e.ranks[subj.key]);
+
+          const scoreCanvas = document.getElementById(`chart-score-${subj.key}`);
+          if (scoreCanvas) {
+            chartInstances[`score-${subj.key}`] = new Chart(scoreCanvas.getContext('2d'), {
+              type: 'line',
+              data: {
+                labels,
+                datasets: [
+                  {
+                    label: `${subj.label}分数`,
+                    data: scoreData,
+                    borderColor: subj.color,
+                    backgroundColor: subj.bg,
+                    borderWidth: 2.5,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: subj.color,
+                    pointBorderWidth: 2.5,
+                    fill: true,
+                    tension: 0.25,
+                    spanGaps: true
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    callbacks: {
+                      afterTitle: (items) => {
+                        const idx = items[0]?.dataIndex ?? -1;
+                        return idx >= 0 && dates[idx] ? `日期：${dates[idx]}` : '';
+                      },
+                      label: (ctx) => {
+                        const v = ctx.parsed.y;
+                        return v !== null ? `分数：${formatScore(v)} 分` : '未录入';
+                      }
+                    }
+                  }
+                },
+                scales: {
+                  x: {
+                    grid: { display: false },
+                    ticks: { color: '#475569', font: { size: 11 } }
+                  },
+                  y: {
+                    beginAtZero: false,
+                    grace: '12%',
+                    grid: { color: '#f1f5f9' },
+                    ticks: { color: '#64748b', font: { size: 11 } }
+                  }
+                }
+              }
+            });
+          }
+
+          const rankCanvas = document.getElementById(`chart-rank-${subj.key}`);
+          if (rankCanvas) {
+            chartInstances[`rank-${subj.key}`] = new Chart(rankCanvas.getContext('2d'), {
+              type: 'line',
+              data: {
+                labels,
+                datasets: [
+                  {
+                    label: `${subj.label}排名`,
+                    data: rankData,
+                    borderColor: subj.rankColor,
+                    backgroundColor: subj.rankBg,
+                    borderWidth: 2.5,
+                    borderDash: [5, 3],
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: subj.rankColor,
+                    pointBorderWidth: 2.5,
+                    fill: false,
+                    tension: 0.25,
+                    spanGaps: true
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    callbacks: {
+                      afterTitle: (items) => {
+                        const idx = items[0]?.dataIndex ?? -1;
+                        return idx >= 0 && dates[idx] ? `日期：${dates[idx]}` : '';
+                      },
+                      label: (ctx) => {
+                        const v = ctx.parsed.y;
+                        return v !== null ? `排名：第 ${Math.round(v)} 名` : '未录入';
+                      }
+                    }
+                  }
+                },
+                scales: {
+                  x: {
+                    grid: { display: false },
+                    ticks: { color: '#475569', font: { size: 11 } }
+                  },
+                  y: {
+                    reverse: true, // Rank #1 at top
+                    beginAtZero: false,
+                    grace: '15%',
+                    grid: { color: '#f1f5f9' },
+                    ticks: {
+                      color: '#64748b',
+                      font: { size: 11 },
+                      precision: 0,
+                      callback: (v) => (Number.isInteger(v) && v >= 1 ? `第${v}名` : '')
+                    }
+                  }
+                }
+              }
+            });
+          }
+        });
+      }
+
+      function renderIssueExamOptions() {
+        const select = document.getElementById('issueExamSelect');
+        const currentVal = select.value;
+        const sorted = getSortedExams();
+        const opts = ['<option value="">— 选择已有考试 —</option>'];
+        sorted.slice().reverse().forEach((e) => {
+          opts.push(`<option value="${escapeHtml(e.title)}">${escapeHtml(e.title)}${e.date ? '（' + escapeHtml(e.date) + '）' : ''}</option>`);
+        });
+        select.innerHTML = opts.join('');
+        if (currentVal) select.value = currentVal;
+      }
+
+      function renderIssuesList() {
+        const list = document.getElementById('issueList');
+        const badge = document.getElementById('issueCountBadge');
+        badge.textContent = `${state.issues.length} 条`;
+
+        if (state.issues.length === 0) {
+          list.innerHTML = `<div class="text-center text-xs text-slate-400 py-6 bg-white rounded-lg border border-dashed border-slate-200">暂无问题记录，可在上方文本框添加。</div>`;
+          return;
+        }
+
+        list.innerHTML = state.issues
+          .map(
+            (item) => `
+          <div class="bg-white rounded-lg border border-slate-200 p-3 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-rose-50 text-rose-700">${escapeHtml(item.examTitle || '未指定考试')}</span>
+                <span class="text-[11px] text-slate-400">${escapeHtml(item.createdAt || '')}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="edit-issue" data-id="${escapeHtml(item.id)}" class="text-[11px] px-1.5 py-0.5 rounded text-indigo-600 hover:bg-indigo-50">编辑</button>
+                <button type="button" data-action="delete-issue" data-id="${escapeHtml(item.id)}" class="text-[11px] px-1.5 py-0.5 rounded text-rose-600 hover:bg-rose-50">删除</button>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">${escapeHtml(item.content)}</p>
+          </div>
+        `
+          )
+          .join('');
+      }
+
+      function renderDietList() {
+        const list = document.getElementById('dietList');
+        const badge = document.getElementById('dietCountBadge');
+        badge.textContent = `${state.diets.length} 条`;
+
+        if (state.diets.length === 0) {
+          list.innerHTML = `<div class="text-center text-xs text-slate-400 py-6 bg-white rounded-lg border border-dashed border-slate-200">暂无饮食记录，可在上方文本框添加。</div>`;
+          return;
+        }
+
+        const sortedDiets = [...state.diets].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        list.innerHTML = sortedDiets
+          .map(
+            (item) => `
+          <div class="bg-white rounded-lg border border-slate-200 p-3 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700">${escapeHtml(item.date || '未填日期')}</span>
+                <span class="text-xs font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${escapeHtml(item.meal || '全天汇总')}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="edit-diet" data-id="${escapeHtml(item.id)}" class="text-[11px] px-1.5 py-0.5 rounded text-indigo-600 hover:bg-indigo-50">编辑</button>
+                <button type="button" data-action="delete-diet" data-id="${escapeHtml(item.id)}" class="text-[11px] px-1.5 py-0.5 rounded text-rose-600 hover:bg-rose-50">删除</button>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">${escapeHtml(item.content)}</p>
+          </div>
+        `
+          )
+          .join('');
+      }
+
+      function renderAll() {
+        renderBanner();
+        renderKpis();
+        renderExamTable();
+        renderCharts();
+        renderIssueExamOptions();
+        renderIssuesList();
+        renderDietList();
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportJsonBackup() {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          exams: state.exams,
+          issues: state.issues,
+          diets: state.diets
+        };
+        downloadFile(`历次考试成绩备份_${getTodayStr()}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+        showToast('已导出 JSON 备份文件，可发送到其他设备导入');
+      }
+
+      function exportCsvScores() {
+        const sorted = getSortedExams();
+        if (sorted.length === 0) {
+          showToast('当前没有可导出的考试记录', 'error');
+          return;
+        }
+        const headers = [
+          '考试标题', '考试日期',
+          '语文分数', '语文排名',
+          '数学分数', '数学排名',
+          '英语分数', '英语排名',
+          '物理分数', '物理排名',
+          '化学分数', '化学排名',
+          '生物分数', '生物排名',
+          '总分', '全科总排名'
+        ];
+        const escCsv = (v) => {
+          const s = v === null || v === undefined ? '' : String(v);
+          return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const rows = sorted.map((e) => [
+          e.title, e.date || '',
+          e.scores.chinese, e.ranks.chinese,
+          e.scores.math, e.ranks.math,
+          e.scores.english, e.ranks.english,
+          e.scores.physics, e.ranks.physics,
+          e.scores.chemistry, e.ranks.chemistry,
+          e.scores.biology, e.ranks.biology,
+          e.scores.total, e.ranks.total
+        ].map(escCsv).join(','));
+
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        downloadFile(`历次考试成绩单_${getTodayStr()}.csv`, csvContent, 'text/csv;charset=utf-8');
+        showToast('已导出 CSV 成绩单');
+      }
+
+      function clearAllData() {
+        openConfirm('清空全部数据', '确定要清空所有考试成绩、问题复盘和饮食记录吗？建议先点击右上角「导出备份」。', () => {
+          state = { isSample: false, exams: [], issues: [], diets: [] };
+          saveState();
+          resetExamForm();
+          renderAll();
+          showToast('已清空全部数据，现在可以开始录入你的成绩', 'info');
+        });
+      }
+
+      // Bind Event Listeners
+      document.querySelectorAll('.subject-score-input').forEach((inp) => {
+        inp.addEventListener('input', updateAutoSum);
+      });
+
+      document.getElementById('autoSumTotal').addEventListener('change', (e) => {
+        if (e.target.checked) updateAutoSum();
+      });
+
+      document.getElementById('examForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('examTitle').value.trim();
+        if (!title) {
+          showToast('请输入考试标题', 'error');
+          return;
+        }
+        const date = document.getElementById('examDate').value;
+        const editingId = document.getElementById('editingExamId').value;
+
+        const scores = {};
+        const ranks = {};
+        SIX_SUBJECT_KEYS.forEach((k) => {
+          scores[k] = parseNum(document.getElementById(`score_${k}`).value);
+          ranks[k] = parseNum(document.getElementById(`rank_${k}`).value);
+        });
+        scores.total = parseNum(document.getElementById('score_total').value);
+        ranks.total = parseNum(document.getElementById('rank_total').value);
+
+        if (scores.total === null) {
+          let sum = 0;
+          let hasAny = false;
+          SIX_SUBJECT_KEYS.forEach((k) => {
+            if (scores[k] !== null) {
+              sum += scores[k];
+              hasAny = true;
+            }
+          });
+          if (hasAny) scores.total = sum;
+        }
+
+        state.isSample = false;
+
+        if (editingId) {
+          const idx = state.exams.findIndex((item) => item.id === editingId);
+          if (idx !== -1) {
+            state.exams[idx] = {
+              ...state.exams[idx],
+              title,
+              date,
+              scores,
+              ranks
+            };
+          }
+          showToast(`已更新「${title}」`);
+        } else {
+          state.exams.push({
+            id: generateId('exam'),
+            title,
+            date,
+            createdAt: Date.now(),
+            scores,
+            ranks
+          });
+          showToast(`已添加「${title}」，折线图已自动更新`);
+        }
+
+        saveState();
+        resetExamForm();
+        renderAll();
+      });
+
+      document.getElementById('btnResetForm').addEventListener('click', resetExamForm);
+      document.getElementById('btnCancelEdit').addEventListener('click', resetExamForm);
+      document.getElementById('btnClearAll').addEventListener('click', clearAllData);
+      document.getElementById('btnClearAllFromBanner').addEventListener('click', clearAllData);
+
+      // Exam Table Edit / Delete delegation
+      document.getElementById('examTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const exam = state.exams.find((item) => item.id === id);
+        if (!exam) return;
+
+        if (action === 'edit-exam') {
+          document.getElementById('editingExamId').value = exam.id;
+          document.getElementById('examTitle').value = exam.title || '';
+          document.getElementById('examDate').value = exam.date || '';
+          document.getElementById('autoSumTotal').checked = false;
+          SIX_SUBJECT_KEYS.forEach((k) => {
+            document.getElementById(`score_${k}`).value = exam.scores[k] ?? '';
+            document.getElementById(`rank_${k}`).value = exam.ranks[k] ?? '';
+          });
+          document.getElementById('score_total').value = exam.scores.total ?? '';
+          document.getElementById('rank_total').value = exam.ranks.total ?? '';
+          document.getElementById('submitBtnText').textContent = '保存修改';
+          document.getElementById('btnCancelEdit').classList.remove('hidden');
+          document.getElementById('editModeHint').classList.remove('hidden');
+          document.getElementById('section-input').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (action === 'delete-exam') {
+          openConfirm('删除考试记录', `确定要删除「${exam.title}」的成绩吗？删除后图表会自动重新排列。`, () => {
+            state.exams = state.exams.filter((item) => item.id !== id);
+            if (document.getElementById('editingExamId').value === id) resetExamForm();
+            saveState();
+            renderAll();
+            showToast(`已删除「${exam.title}」`, 'info');
+          });
+        }
+      });
+
+      // Chart Filter Chips
+      document.getElementById('chartFilterBar').addEventListener('click', (e) => {
+        const chip = e.target.closest('button[data-filter]');
+        if (!chip) return;
+        currentChartFilter = chip.dataset.filter;
+        document.querySelectorAll('#chartFilterBar .filter-chip').forEach((btn) => {
+          btn.classList.remove('chip-active');
+          btn.classList.add('chip-idle');
+        });
+        chip.classList.add('chip-active');
+        chip.classList.remove('chip-idle');
+        renderCharts();
+      });
+
+      // Issue Form
+      document.getElementById('issueForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const content = document.getElementById('issueContent').value.trim();
+        if (!content) {
+          showToast('请填写考试中遇到的问题', 'error');
+          return;
+        }
+        const customTitle = document.getElementById('issueCustomTitle').value.trim();
+        const selectedTitle = document.getElementById('issueExamSelect').value;
+        const examTitle = customTitle || selectedTitle || '未指定考试';
+        const editingId = document.getElementById('editingIssueId').value;
+
+        state.isSample = false;
+
+        if (editingId) {
+          const idx = state.issues.findIndex((x) => x.id === editingId);
+          if (idx !== -1) {
+            state.issues[idx] = { ...state.issues[idx], examTitle, content };
+          }
+          showToast('已更新问题记录');
+        } else {
+          state.issues.unshift({
+            id: generateId('issue'),
+            examTitle,
+            content,
+            createdAt: getTodayStr()
+          });
+          showToast('已保存问题记录');
+        }
+
+        document.getElementById('issueForm').reset();
+        document.getElementById('editingIssueId').value = '';
+        document.getElementById('issueSubmitText').textContent = '保存问题记录';
+        document.getElementById('btnCancelIssueEdit').classList.add('hidden');
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnCancelIssueEdit').addEventListener('click', () => {
+        document.getElementById('issueForm').reset();
+        document.getElementById('editingIssueId').value = '';
+        document.getElementById('issueSubmitText').textContent = '保存问题记录';
+        document.getElementById('btnCancelIssueEdit').classList.add('hidden');
+      });
+
+      document.getElementById('issueList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const item = state.issues.find((x) => x.id === id);
+        if (!item) return;
+
+        if (btn.dataset.action === 'edit-issue') {
+          document.getElementById('editingIssueId').value = item.id;
+          document.getElementById('issueCustomTitle').value = item.examTitle || '';
+          document.getElementById('issueContent').value = item.content || '';
+          document.getElementById('issueSubmitText').textContent = '保存修改';
+          document.getElementById('btnCancelIssueEdit').classList.remove('hidden');
+          document.getElementById('issueContent').focus();
+        } else if (btn.dataset.action === 'delete-issue') {
+          openConfirm('删除问题记录', '确定要删除这条考试问题记录吗？', () => {
+            state.issues = state.issues.filter((x) => x.id !== id);
+            saveState();
+            renderAll();
+            showToast('已删除问题记录', 'info');
+          });
+        }
+      });
+
+      // Diet Form
+      document.getElementById('dietForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const content = document.getElementById('dietContent').value.trim();
+        if (!content) {
+          showToast('请填写饮食内容', 'error');
+          return;
+        }
+        const date = document.getElementById('dietDate').value || getTodayStr();
+        const meal = document.getElementById('dietMeal').value || '全天汇总';
+        const editingId = document.getElementById('editingDietId').value;
+
+        state.isSample = false;
+
+        if (editingId) {
+          const idx = state.diets.findIndex((x) => x.id === editingId);
+          if (idx !== -1) {
+            state.diets[idx] = { ...state.diets[idx], date, meal, content };
+          }
+          showToast('已更新饮食记录');
+        } else {
+          state.diets.unshift({
+            id: generateId('diet'),
+            date,
+            meal,
+            content,
+            createdAt: Date.now()
+          });
+          showToast('已保存饮食记录');
+        }
+
+        document.getElementById('dietForm').reset();
+        document.getElementById('dietDate').value = getTodayStr();
+        document.getElementById('editingDietId').value = '';
+        document.getElementById('dietSubmitText').textContent = '保存饮食记录';
+        document.getElementById('btnCancelDietEdit').classList.add('hidden');
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnCancelDietEdit').addEventListener('click', () => {
+        document.getElementById('dietForm').reset();
+        document.getElementById('dietDate').value = getTodayStr();
+        document.getElementById('editingDietId').value = '';
+        document.getElementById('dietSubmitText').textContent = '保存饮食记录';
+        document.getElementById('btnCancelDietEdit').classList.add('hidden');
+      });
+
+      document.getElementById('dietList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const item = state.diets.find((x) => x.id === id);
+        if (!item) return;
+
+        if (btn.dataset.action === 'edit-diet') {
+          document.getElementById('editingDietId').value = item.id;
+          document.getElementById('dietDate').value = item.date || getTodayStr();
+          document.getElementById('dietMeal').value = item.meal || '全天汇总';
+          document.getElementById('dietContent').value = item.content || '';
+          document.getElementById('dietSubmitText').textContent = '保存修改';
+          document.getElementById('btnCancelDietEdit').classList.remove('hidden');
+          document.getElementById('dietContent').focus();
+        } else if (btn.dataset.action === 'delete-diet') {
+          openConfirm('删除饮食记录', '确定要删除这条每日饮食记录吗？', () => {
+            state.diets = state.diets.filter((x) => x.id !== id);
+            saveState();
+            renderAll();
+            showToast('已删除饮食记录', 'info');
+          });
+        }
+      });
+
+      // Import / Export
+      document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsvScores);
+      document.getElementById('btnImportJson').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || !Array.isArray(parsed.exams)) {
+              throw new Error('格式不正确');
+            }
+            state = {
+              isSample: false,
+              exams: parsed.exams,
+              issues: Array.isArray(parsed.issues) ? parsed.issues : [],
+              diets: Array.isArray(parsed.diets) ? parsed.diets : []
+            };
+            saveState();
+            renderAll();
+            showToast(`导入成功：共 ${state.exams.length} 次考试，${state.issues.length} 条问题，${state.diets.length} 条饮食`);
+          } catch (err) {
+            showToast('导入失败：请选择本系统导出的 JSON 备份文件', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      // Confirm Modal Listeners
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        const cb = confirmCallback;
+        closeConfirm();
+        if (typeof cb === 'function') cb();
+      });
+      document.getElementById('confirmModal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirmModal') closeConfirm();
+      });
+
+      // Init
+      loadState();
+      document.getElementById('examDate').value = getTodayStr();
+      document.getElementById('dietDate').value = getTodayStr();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
