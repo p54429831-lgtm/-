@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f7fb">
+<title>考试成绩分析系统</title>
+<style>
+:root{--bg:#f5f7fb;--panel:#fff;--ink:#172033;--muted:#718096;--line:#e6ebf2;--blue:#3867e8;--blue2:#eaf0ff;--green:#0d9b75;--red:#d65a63;--shadow:0 8px 28px rgba(31,45,75,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 15px;background:var(--blue);color:white;font-weight:650}button.secondary{background:#eef2f8;color:#334155}button.danger{background:#fff0f0;color:#b93845}button.small{padding:6px 10px;font-size:13px}
+.app{max-width:1180px;margin:auto;padding:24px 20px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.brand{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;border-radius:14px;background:var(--blue);color:white;display:grid;place-items:center;font-size:22px}.brand h1{font-size:21px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+.nav{display:flex;gap:8px;background:#eaf0f7;padding:6px;border-radius:14px;margin-bottom:20px}.nav button{flex:1;background:transparent;color:#607087}.nav button.active{background:white;color:var(--blue);box-shadow:0 2px 8px #1e293b12}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.section-head h2{font-size:18px;margin:0}.muted{color:var(--muted)}.sub{font-size:13px;color:var(--muted);margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:13px;color:#526176;font-weight:650}.field input,.field select,.field textarea{width:100%;border:1px solid #dce3ed;border-radius:10px;padding:10px 11px;background:#fff;color:var(--ink);outline:none}.field input:focus,.field textarea:focus{border-color:#7e9af0;box-shadow:0 0 0 3px #3867e81a}.field textarea{min-height:120px;resize:vertical}.subject-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.subject-card{border:1px solid var(--line);border-radius:13px;padding:13px}.subject-card h3{font-size:14px;margin:0 0 10px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.total-card{background:#f7f9ff;border-color:#dce5ff}.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:#637187;font-weight:650;background:#fafbfd}td.num{font-variant-numeric:tabular-nums}.table-wrap{overflow-x:auto}.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed #d8e0eb;border-radius:12px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.stat{padding:14px;border:1px solid var(--line);border-radius:13px}.stat strong{font-size:21px;display:block}.stat span{font-size:12px;color:var(--muted)}
+.analysis-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.analysis-controls .field{min-width:160px}.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.chart-card{border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}.chart-card h3{font-size:14px;margin:0}.chart-card p{font-size:12px;color:var(--muted);margin:2px 0 8px}.chart{width:100%;height:210px;display:block}.chart-table{margin-top:10px}.chart-table th,.chart-table td{padding:8px 7px}.note-list{display:grid;gap:10px}.note-item{border:1px solid var(--line);border-radius:12px;padding:13px}.note-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.note-top strong{font-size:14px}.note-body{white-space:pre-wrap;color:#45536a;margin-top:8px;font-size:14px}.note-meta{font-size:12px;color:var(--muted)}
+.hidden{display:none!important}.hint{font-size:12px;color:var(--muted);margin-top:8px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#172033;color:white;padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:10}
+@media(max-width:760px){.app{padding:16px 12px 36px}.top{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.subject-grid,.chart-grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}.nav button{font-size:13px;padding:9px 5px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.three input{padding:9px 6px}}
+@media(max-width:390px){.grid{grid-template-columns:1fr}.three{grid-template-columns:1fr}.three .field{display:grid;grid-template-columns:54px 1fr;align-items:center}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+ <div class="brand"><div class="logo">✦</div><div><h1>考试成绩分析系统</h1><p>记录每一次努力，看见每一步进步</p></div></div>
+ <div class="actions"><button class="secondary" id="exportBtn">导出备份</button><button class="secondary" id="importBtn">导入备份</button><input id="importFile" type="file" accept="application/json,.json" class="hidden"></div>
+</header>
+<nav class="nav">
+ <button class="active" data-tab="entry">成绩录入</button><button data-tab="analysis">历次分析</button><button data-tab="notes">考试与生活记录</button>
+</nav>
+<main>
+<section id="entry" class="tab">
+ <div class="panel">
+  <div class="section-head"><div><h2 id="formTitle">录入一次考试</h2><div class="sub">填写考试信息；排名数字越小，名次越靠前。</div></div><span class="muted" id="editHint"></span></div>
+  <form id="examForm">
+   <div class="grid">
+    <div class="field"><label for="examName">考试名称 *</label><input id="examName" required placeholder="例如：高二上学期期中考试"></div>
+    <div class="field"><label for="examDate">考试日期 *</label><input id="examDate" type="date" required></div>
+    <div class="field"><label for="examMemo">备注（可选）</label><input id="examMemo" placeholder="例如：校内联考"></div>
+   </div>
+   <h3 style="font-size:15px;margin:22px 0 10px">各科成绩与排名</h3>
+   <div class="subject-grid" id="subjectFields"></div>
+   <div class="subject-card total-card" style="margin-top:12px"><h3>全科总成绩与总排名</h3><div class="three">
+    <div class="field"><label>总分</label><input id="totalScore" type="number" min="0" step="0.01" placeholder="总分"></div>
+    <div class="field"><label>总分满分</label><input id="totalMax" type="number" min="0" step="0.01" placeholder="满分"></div>
+    <div class="field"><label>全科总排名</label><input id="totalRank" type="number" min="1" step="1" placeholder="名次"></div>
+   </div></div>
+   <div class="form-actions"><button type="button" class="secondary" id="resetForm">清空</button><button type="submit" id="saveExam">保存考试</button></div>
+  </form>
+ </div>
+ <div class="panel"><div class="section-head"><div><h2>已录入的考试</h2><div class="sub">可修改或删除已有记录。</div></div><span class="muted" id="examCount">0 次考试</span></div><div id="examTable"></div></div>
+</section>
+<section id="analysis" class="tab hidden">
+ <div class="panel">
+  <div class="section-head"><div><h2>历次考试趋势</h2><div class="sub">按考试日期排列；分数与排名分别展示。排名图中数值越低代表名次越靠前。</div></div></div>
+  <div class="analysis-controls">
+   <div class="field"><label>分析科目</label><select id="analysisSubject"></select></div>
+   <div class="field"><label>数据范围</label><select id="analysisRange"><option value="all">全部考试</option><option value="5">最近 5 次</option><option value="10">最近 10 次</option></select></div>
+  </div>
+ </div>
+ <div id="analysisContent"></div>
+</section>
+<section id="notes" class="tab hidden">
+ <div class="panel">
+  <div class="section-head"><div><h2>新增记录</h2><div class="sub">记录考试问题、复盘心得或每日饮食。</div></div></div>
+  <form id="noteForm">
+   <div class="grid">
+    <div class="field"><label for="noteDate">日期 *</label><input id="noteDate" type="date" required></div>
+    <div class="field"><label for="noteType">记录类型</label><select id="noteType"><option value="考试复盘">考试复盘</option><option value="每日饮食">每日饮食</option><option value="学习记录">学习记录</option><option value="其他">其他</option></select></div>
+    <div class="field"><label for="noteTitle">标题</label><input id="noteTitle" placeholder="例如：数学月考复盘 / 今日饮食"></div>
+   </div>
+   <div class="field" style="margin-top:12px"><label for="noteText">记录内容 *</label><textarea id="noteText" required placeholder="可以记录遇到的问题、失分原因、知识漏洞、改进计划，或早餐/午餐/晚餐及饮水情况……"></textarea></div>
+   <div class="form-actions"><button type="button" class="secondary" id="clearNote">清空</button><button type="submit">保存记录</button></div>
+  </form>
+ </div>
+ <div class="panel"><div class="section-head"><div><h2>历史记录</h2><div class="sub">按日期从近到远排列。</div></div><span class="muted" id="noteCount">0 条记录</span></div><div id="noteList" class="note-list"></div></div>
+</section>
+</main>
+<p class="hint">数据保存在当前浏览器的本地存储中。清除浏览器数据或更换设备不会自动同步；请定期导出备份并妥善保存 JSON 文件。</p>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script>
+const SUBJECTS=['语文','数学','英语','物理','化学','生物'];
+const KEY='exam-analysis-local-v1';
+let db=loadDB(), editingId=null;
+function loadDB(){try{const x=JSON.parse(localStorage.getItem(KEY));return {exams:Array.isArray(x?.exams)?x.exams:[],notes:Array.isArray(x?.notes)?x.notes:[]}}catch{return {exams:[],notes:[]}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(v){return v===null||v===undefined||v===''?'—':Number(v).toLocaleString('zh-CN',{maximumFractionDigits:2})}
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2200)}
+function today(){return new Date().toLocaleDateString('sv-SE')}
+function buildFields(){document.getElementById('subjectFields').innerHTML=SUBJECTS.map((s,i)=>`<div class="subject-card"><h3>${s}</h3><div class="three"><div class="field"><label>分数</label><input type="number" min="0" step=".01" id="s${i}" placeholder="得分"></div><div class="field"><label>满分</label><input type="number" min="0" step=".01" id="m${i}" placeholder="满分"></div><div class="field"><label>排名</label><input type="number" min="1" step="1" id="r${i}" placeholder="名次"></div></div></div>`).join('')}
+function val(id){const x=document.getElementById(id).value;return x===''?null:Number(x)}
+function resetExam(){editingId=null;document.getElementById('examForm').reset();document.getElementById('examDate').value=today();document.getElementById('formTitle').textContent='录入一次考试';document.getElementById('saveExam').textContent='保存考试';document.getElementById('editHint').textContent=''}
+function renderExams(){const host=document.getElementById('examTable');const arr=[...db.exams].sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('examCount').textContent=`${arr.length} 次考试`;if(!arr.length){host.innerHTML='<div class="empty">还没有考试记录，先录入你的第一次考试吧。</div>';return}
+host.innerHTML=`<div class="table-wrap"><table><thead><tr><th>考试</th><th>日期</th><th>总分</th><th>总排名</th><th>操作</th></tr></thead><tbody>${arr.map(e=>`<tr><td><b>${esc(e.name)}</b><div class="muted">${esc(e.memo||'')}</div></td><td>${esc(e.date)}</td><td class="num">${fmt(e.totalScore)} / ${fmt(e.totalMax)}</td><td>${fmt(e.totalRank)}</td><td><button class="small secondary" onclick="editExam('${e.id}')">编辑</button> <button class="small danger" onclick="deleteExam('${e.id}')">删除</button></td></tr>`).join('')}</tbody></table></div>`}
+function editExam(id){const e=db.exams.find(x=>x.id===id);if(!e)return;editingId=id;document.getElementById('examName').value=e.name;document.getElementById('examDate').value=e.date;document.getElementById('examMemo').value=e.memo||'';SUBJECTS.forEach((s,i)=>{const d=e.subjects[s]||{};document.getElementById('s'+i).value=d.score??'';document.getElementById('m'+i).value=d.max??'';document.getElementById('r'+i).value=d.rank??''});['totalScore','totalMax','totalRank'].forEach(k=>document.getElementById(k).value=e[k]??'');document.getElementById('formTitle').textContent='编辑考试记录';document.getElementById('saveExam').textContent='保存修改';document.getElementById('editHint').textContent='正在编辑';showTab('entry');window.scrollTo({top:0,behavior:'smooth'})}
+function deleteExam(id){if(!confirm('确定删除这次考试记录吗？'))return;db.exams=db.exams.filter(e=>e.id!==id);persist();renderAll();toast('已删除考试记录')}
+document.getElementById('examForm').addEventListener('submit',ev=>{ev.preventDefault();const subjects={};SUBJECTS.forEach((s,i)=>subjects[s]={score:val('s'+i),max:val('m'+i),rank:val('r'+i)});const e={id:editingId||uid(),name:document.getElementById('examName').value.trim(),date:document.getElementById('examDate').value,memo:document.getElementById('examMemo').value.trim(),subjects,totalScore:val('totalScore'),totalMax:val('totalMax'),totalRank:val('totalRank')};if(!e.name||!e.date)return;if(editingId){db.exams=db.exams.map(x=>x.id===editingId?e:x)}else db.exams.push(e);persist();resetExam();renderAll();toast('考试成绩已保存')});
+document.getElementById('resetForm').onclick=()=>{if(confirm('清空当前表单内容？'))resetExam()};
+function showTab(id){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='analysis')renderAnalysis();if(id==='notes')renderNotes()}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function setupAnalysis(){const sel=document.getElementById('analysisSubject');sel.innerHTML=[...SUBJECTS.map(s=>`<option value="${s}">${s}</option>`),'<option value="__total">全科总分与总排名</option>'].join('');sel.onchange=renderAnalysis;document.getElementById('analysisRange').onchange=renderAnalysis}
+function sortedExams(){return [...db.exams].sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name))}
+function drawChart(canvas,labels,values,isRank){const ctx=canvas.getContext('2d'),w=canvas.clientWidth||500,h=210,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);const valid=values.map((v,i)=>({v,i})).filter(x=>x.v!==null&&x.v!==undefined&&Number.isFinite(Number(x.v)));if(!valid.length){ctx.fillStyle='#8a96a8';ctx.font='13px system-ui';ctx.textAlign='center';ctx.fillText('暂无可绘制的数据',w/2,h/2);return}
+let min=Math.min(...valid.map(x=>Number(x.v))),max=Math.max(...valid.map(x=>Number(x.v)));if(min===max){min-=1;max+=1}const pad={l:42,r:14,t:16,b:36},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;const lo=min-(max-min)*.12,hi=max+(max-min)*.12;const x=i=>pad.l+(labels.length===1?cw/2:i*cw/(labels.length-1));const y=v=>pad.t+(hi-Number(v))/(hi-lo)*ch;
+ctx.font='11px system-ui';ctx.strokeStyle='#e8edf4';ctx.fillStyle='#8793a5';ctx.textAlign='right';for(let j=0;j<5;j++){const yy=pad.t+j*ch/4;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();let tick=hi-j*(hi-lo)/4;ctx.fillText(fmt(tick),pad.l-7,yy+4)}
+ctx.strokeStyle='#3867e8';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.beginPath();valid.forEach((p,k)=>{const xx=x(p.i),yy=y(p.v);if(k===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy)});ctx.stroke();valid.forEach(p=>{ctx.beginPath();ctx.fillStyle='#3867e8';ctx.arc(x(p.i),y(p.v),4,0,Math.PI*2);ctx.fill()});
+ctx.fillStyle='#718096';ctx.textAlign='center';const step=Math.max(1,Math.ceil(labels.length/6));labels.forEach((lab,i)=>{if(i%step===0||i===labels.length-1){const txt=lab.length>9?lab.slice(5):lab;ctx.fillText(txt,x(i),h-12)}})}
+function renderAnalysis(){const host=document.getElementById('analysisContent'),subject=document.getElementById('analysisSubject').value||'语文',range=document.getElementById('analysisRange').value;let exams=sortedExams();if(range!=='all')exams=exams.slice(-Number(range));if(!exams.length){host.innerHTML='<div class="panel"><div class="empty">录入考试成绩后，这里会自动生成历次成绩与排名趋势。</div></div>';return}
+const isTotal=subject==='__total',label=isTotal?'全科总成绩':subject,scoreKey=isTotal?'totalScore':'score',maxKey=isTotal?'totalMax':'max',rankKey=isTotal?'totalRank':'rank';const scores=exams.map(e=>isTotal?e.totalScore:e.subjects?.[subject]?.score??null),ranks=exams.map(e=>isTotal?e.totalRank:e.subjects?.[subject]?.rank??null),maxes=exams.map(e=>isTotal?e.totalMax:e.subjects?.[subject]?.max??null);
+const table=(title,arr,extra)=>`<div class="chart-card"><h3>${title}</h3><p>按考试日期由早到晚</p><div class="table-wrap chart-table"><table><thead><tr><th>考试</th><th>日期</th><th>${title==='成绩记录'?'成绩':'排名'}</th>${extra?'<th>满分</th>':''}</tr></thead><tbody>${exams.map((e,i)=>`<tr><td>${esc(e.name)}</td><td>${esc(e.date)}</td><td>${fmt(arr[i])}</td>${extra?`<td>${fmt(maxes[i])}</td>`:''}</tr>`).join('')}</tbody></table></div></div>`;
+host.innerHTML=`<div class="cards"><div class="stat"><span>考试次数</span><strong>${exams.length}</strong></div><div class="stat"><span>最近一次成绩</span><strong>${fmt(scores.at(-1))}</strong></div><div class="stat"><span>最近一次排名</span><strong>${fmt(ranks.at(-1))}</strong></div><div class="stat"><span>分析对象</span><strong style="font-size:18px">${label}</strong></div></div><div class="chart-grid"><div class="chart-card"><h3>${label} · 成绩变化</h3><p>纵轴为分数，横轴为考试</p><canvas id="scoreChart" class="chart"></canvas></div><div class="chart-card"><h3>${label} · 排名变化</h3><p>纵轴为名次；数值越小越靠前</p><canvas id="rankChart" class="chart"></canvas></div>${table('成绩记录',scores,true)}${table('排名记录',ranks,false)}</div>`;
+drawChart(document.getElementById('scoreChart'),exams.map(e=>e.date),scores,false);drawChart(document.getElementById('rankChart'),exams.map(e=>e.date),ranks,true)}
+document.getElementById('noteForm').addEventListener('submit',ev=>{ev.preventDefault();db.notes.push({id:uid(),date:document.getElementById('noteDate').value,type:document.getElementById('noteType').value,title:document.getElementById('noteTitle').value.trim(),text:document.getElementById('noteText').value.trim()});persist();document.getElementById('noteForm').reset();document.getElementById('noteDate').value=today();renderNotes();toast('记录已保存')});
+function renderNotes(){const host=document.getElementById('noteList'),arr=[...db.notes].sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('noteCount').textContent=`${arr.length} 条记录`;host.innerHTML=arr.length?arr.map(n=>`<article class="note-item"><div class="note-top"><div><strong>${esc(n.title||n.type)}</strong><div class="note-meta">${esc(n.date)} · ${esc(n.type)}</div></div><button class="small danger" onclick="deleteNote('${n.id}')">删除</button></div><div class="note-body">${esc(n.text)}</div></article>`).join(''):'<div class="empty">还没有文字记录。</div>'}
+function deleteNote(id){if(!confirm('确定删除这条记录吗？'))return;db.notes=db.notes.filter(n=>n.id!==id);persist();renderNotes();toast('记录已删除')}
+document.getElementById('clearNote').onclick=()=>{if(confirm('清空当前记录表单？'))document.getElementById('noteForm').reset();document.getElementById('noteDate').value=today()};
+document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),...db},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='考试成绩备份_'+today()+'.json';a.click();URL.revokeObjectURL(a.href);toast('备份文件已导出')};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.exams)||!Array.isArray(x.notes))throw Error('格式不正确');if(!confirm('导入将覆盖当前浏览器中的全部考试和文字记录，建议先导出当前备份。确定继续吗？'))return;db={exams:x.exams,notes:x.notes};persist();renderAll();toast('备份导入成功')}catch(e){alert('导入失败：请选择本系统导出的有效 JSON 备份文件。')}finally{ev.target.value=''}};
+function renderAll(){renderExams();renderNotes();renderAnalysis()}
+buildFields();setupAnalysis();resetExam();document.getElementById('noteDate').value=today();renderAll();
+window.addEventListener('resize',()=>{if(!document.getElementById('analysis').classList.contains('hidden'))renderAnalysis()});
+</script>
+</body></html>
